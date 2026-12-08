@@ -1,4 +1,10 @@
 <p align="center">
+  <a href="https://ko-fi.com/josepilas" target="_blank" rel="noopener noreferrer">
+    <img src="https://josepilas.github.io/kofi.webp" alt="Ko-fi" width="300" />
+  </a>
+</p>
+
+<p align="center">
   <img src="docs/banner.svg" alt="Criador de Figurinhas do Pilas — seu vídeo, sua figurinha, seu nome" width="100%">
 </p>
 
