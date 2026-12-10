@@ -6,8 +6,8 @@ A aplicação e as provas de conceito distribuem componentes externos sem modifi
 
 | Componente | Versão | Licença declarada | Código-fonte e construção |
 | --- | --- | --- | --- |
-| `@oxidezap/baileyrs` | 0.4.1 | MIT | https://github.com/oxidezap/baileyrs |
-| `@oxidezap/whatsapp-rust-bridge` | 0.28.0 | MIT | https://github.com/oxidezap/whatsapp-rust-bridge |
+| `@oxidezap/baileyrs` | 0.4.3 no editor; 0.4.1 na PoC histórica | MIT | https://github.com/oxidezap/baileyrs |
+| `@oxidezap/whatsapp-rust-bridge` | 0.28.2 no editor; 0.28.0 na PoC histórica | MIT | https://github.com/oxidezap/whatsapp-rust-bridge |
 | `qrcode` | 1.5.4 | MIT | https://github.com/soldair/node-qrcode |
 | `@ffmpeg/ffmpeg` | 0.12.15 | MIT | https://github.com/ffmpegwasm/ffmpeg.wasm |
 | `@ffmpeg/core` single-thread | 0.12.10 | GPL-2.0-or-later | https://github.com/ffmpegwasm/ffmpeg.wasm/tree/v0.12.10 |

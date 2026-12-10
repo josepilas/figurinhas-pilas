@@ -134,6 +134,10 @@ export class BrowserWhatsAppGateway {
     await this.ready;
     return this.call<string>('pairingCode', { phone: number });
   }
+  async refreshConnectionState():Promise<WhatsAppStatus>{
+    await this.ready;
+    return this.call<WhatsAppStatus>('refreshState');
+  }
   async listRecipients(refresh = false): Promise<WhatsAppRecipient[]> {
     await this.ready;
     const recipients = await this.call<WhatsAppRecipient[]>('recipients', { refresh });

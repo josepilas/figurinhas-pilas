@@ -24,10 +24,51 @@ let qrReady: Promise<void> | undefined;
 let announceQrReady: (() => void) | undefined;
 let qrReceived = false, codeRequested = false;
 let activePairingPhone: string | undefined;
+let codeRequestedAt = 0;
 const recipients = new RecipientCollection();
 let groupsAt = 0;
 const secrets = new Set<string>();
-const logger: any = { level: 'silent', child() { return this; }, trace() {}, debug() {}, info() {}, warn() {}, error() {}, fatal() {} };
+// A compatibilidade entrega refresh do código somente por este trace específico.
+// Nunca encaminhar os objetos de protocolo ou o logger Rust indiscriminadamente.
+function socketLogger(expected:number):any{return{level:'warn',child(){return this;},
+  trace(...args:unknown[]){if(generation===expected)sdkLog('debug',args);},debug(){},info(){},
+  warn(...args:unknown[]){if(generation===expected)sdkLog('warn',args);},error(...args:unknown[]){if(generation===expected)sdkLog('error',args);},fatal(...args:unknown[]){if(generation===expected)sdkLog('error',args);}};}
+
+function invalidateCode(message:string,expired=false){
+  clearTimeout(codeTimer);codeRequested=false;
+  update({qr:undefined,pairingCode:undefined,pairingExpiresAt:undefined,pairingPhase:expired?'expired':'failed',pairingMessage:message,error:message});
+}
+function sdkLog(level:WhatsAppLogEntry['level'],args:unknown[]){
+  const message=args.find(value=>typeof value==='string');
+  const fields=args.find(value=>value&&typeof value==='object') as Record<string,unknown>|undefined;
+  if(message==='bridge event acknowledged (no Baileys equivalent)'&&fields?.bridgeType==='pairing_code_refresh'){
+    const automatic=fields.detail==='automatic';
+    if(state.state==='connecting'&&!state.hasSession){
+      invalidateCode('O WhatsApp não concluiu esta confirmação e pediu um novo código. Gere outro manualmente e volte ao site imediatamente após confirmar no celular.');
+    }
+    log('WhatsApp pediu renovação do código de pareamento.',{automatic},'warn');return;
+  }
+  const operationalMessages=new Set(['pairing failed; the engine will retry','connect failure; the engine will retry','stream error: the server rate limited this session; the engine will retry with an extended backoff','stream error; the connection is preserved']);
+  if(level==='debug'||typeof message!=='string'||!operationalMessages.has(message))return;
+  const details:NonNullable<WhatsAppLogEntry['details']>={};
+  for(const key of ['code','reason','rejection','backoff']){
+    const value=fields?.[key];
+    if(typeof value==='number'&&Number.isFinite(value))details[key]=value;
+    else if(typeof value==='string'&&/^\d{1,5}$/.test(value))details[key]=Number(value);
+  }
+  if(message==='pairing failed; the engine will retry'&&state.state==='connecting'&&!state.hasSession)
+    invalidateCode('O WhatsApp recusou ou interrompeu esta confirmação. O código anterior não deve ser usado. Veja o log e gere outro quando a conexão estiver pronta.');
+  log(`WhatsApp: ${safeError(message,secrets)}`,details,level);
+}
+
+function showPairingCode(value:string,requestedAt=codeRequestedAt||Date.now()){
+  const code=pairingCode(value);secrets.add(code);clearTimeout(codeTimer);
+  const expires=requestedAt+180000,expected=generation;
+  if(expires<=Date.now()){invalidateCode('Este código já expirou durante a solicitação. Gere outro.',true);return;}
+  codeRequested=true;
+  update({pairingCode:code,pairingExpiresAt:expires,pairingPhase:'waiting',pairingMessage:'Confirme o código no WhatsApp e volte imediatamente a esta aba, mesmo se o WhatsApp ainda mostrar conectando.',error:undefined});
+  codeTimer=setTimeout(()=>{if(generation===expected&&state.state==='connecting'&&!state.hasSession){invalidateCode('O prazo deste código terminou sem conexão confirmada. Gere um novo código.',true);log('O código expirou sem confirmação de conexão.',undefined,'warn');}},Math.max(1,expires-Date.now()));
+}
 
 function log(message: string, details?: WhatsAppLogEntry['details'], level: WhatsAppLogEntry['level'] = 'info') {
   post({ type: 'log', entry: { at: new Date().toISOString(), level, message, details } });
@@ -91,7 +132,7 @@ function clearPairing() {
   clearTimeout(codeTimer);
   codeRequested = false;
   activePairingPhone = undefined;
-  update({ qr: undefined, pairingCode: undefined, pairingExpiresAt: undefined });
+  update({ qr: undefined, pairingCode: undefined, pairingExpiresAt: undefined,pairingPhase:undefined,pairingMessage:undefined });
 }
 async function connect(restoreAfterNavigation = false) {
   if (state.state === 'connecting' || state.state === 'connected') return state;
@@ -116,15 +157,20 @@ async function connect(restoreAfterNavigation = false) {
     if (generation !== expected) return state;
     qrReceived = false; codeRequested = false; activePairingPhone = undefined;
     qrReady = new Promise<void>(resolve => { announceQrReady = resolve; });
-    const owner = makeWASocket({ auth, logger, version, connectTimeoutMs: 30000, defaultQueryTimeoutMs: 30000, browser: ['Pilas Web', 'Chrome', '1.0'] });
+    const owner = makeWASocket({ auth, logger:socketLogger(expected), version, connectTimeoutMs: 30000, defaultQueryTimeoutMs: 30000, browser: ['Pilas Web', 'Chrome', '1.0'] });
     socket = owner;
     owner.ev.on('connection.update', change => {
       if (generation !== expected || socket !== owner) return;
+      if(change.connection==='connecting'){
+        const changed=state.state!=='connecting';
+        update({state:'connecting',...(Object.hasOwn(change,'qr')&&!change.qr?{qr:undefined}:{})});
+        if(changed)log('O núcleo WhatsApp está retomando a conexão. As credenciais foram mantidas.');
+      }
       if (change.qr) {
         secrets.add(change.qr);
         qrReceived = true; announceQrReady?.();
-        update({ qr: change.qr });
-        log('QR de pareamento disponível.');
+        if(/^[a-z0-9]{8}$/i.test(change.qr))showPairingCode(change.qr);
+        else{update({ qr: change.qr });log('QR de pareamento disponível.');}
       }
       if (change.connection === 'open') {
         retries = 0; clearPairing();
@@ -147,6 +193,17 @@ async function connect(restoreAfterNavigation = false) {
           }), delay);
         } else releaseSessionLock();
       }
+    });
+    owner.ev.on('creds.update',credentials=>{
+      if(generation!==expected||socket!==owner||credentials.registered!==true||state.state==='connected')return;
+      clearTimeout(codeTimer);codeRequested=false;
+      update({hasSession:true,pairingCode:undefined,pairingExpiresAt:undefined,pairingPhase:'confirming',pairingMessage:'O WhatsApp confirmou o vínculo. Finalizando a conexão e a sincronização; mantenha esta aba aberta.',error:undefined});
+      log('Vínculo confirmado pelo WhatsApp; finalizando conexão e sincronização.');
+    });
+    owner.ev.on('app-state-sync.failed',report=>{
+      if(generation!==expected||socket!==owner)return;
+      log('A sincronização informou coleções pendentes.',{fatalCount:report.fatal.length,retryableCount:report.retryable.length,skippedCount:report.skipped.length,connected:report.connected},'warn');
+      if(!report.connected)update({pairingMessage:'O vínculo foi confirmado, mas a sincronização ainda está pendente. Mantenha esta aba aberta e confira o diagnóstico.'});
     });
     owner.ev.on('chats.upsert', (chats: unknown) => { if (generation === expected && socket === owner) { recipients.merge(chats, 'chats'); publishRecipients(); } });
     owner.ev.on('messaging-history.set', (history: { chats?: unknown }) => { if (generation === expected && socket === owner) { recipients.merge(history?.chats, 'chats'); publishRecipients(); } });
@@ -205,13 +262,13 @@ async function requestCode(rawPhone: unknown) {
     if (!qrReceived) await Promise.race([qrReady, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('O WhatsApp ainda não preparou o pareamento. Tente novamente em alguns segundos.')), 35000))]);
     if (socket !== owner || generation !== expected || state.state !== 'connecting') throw new Error('O pareamento foi interrompido. Conecte novamente.');
     log('Solicitando código de vinculação diretamente ao WhatsApp.');
+    codeRequestedAt=Date.now();
+    update({pairingPhase:'preparing',pairingMessage:'Solicitando um código ao WhatsApp. Mantenha esta aba aberta.',error:undefined});
+    const requestedAt=codeRequestedAt;
     const code = pairingCode(await owner.requestPairingCode(phone));
     if (socket !== owner || generation !== expected || state.state !== 'connecting') throw new Error('O pareamento foi interrompido.');
-    secrets.add(code);
-    // The server controls actual expiry; this is a conservative UI deadline.
-    const expires = Date.now() + 180000;
-    update({ pairingCode: code, pairingExpiresAt: expires });
-    codeTimer = setTimeout(() => { if (generation === expected) { codeRequested = false; update({ pairingCode: undefined, pairingExpiresAt: undefined }); log('O prazo de exibição do código terminou. Solicite outro quando necessário.'); } }, 180000);
+    // O prazo começa ANTES do PBKDF2/IQ, como no núcleo Rust.
+    showPairingCode(code,requestedAt);
     log('Código de oito caracteres disponível para confirmação no celular.');
     return code;
   } catch (error) {
@@ -279,6 +336,9 @@ scope.onmessage = async ({ data: request }: MessageEvent<RpcRequest>) => {
       case 'pairingCode': data = await requestCode(args.phone); break;
       case 'send': data = await sendAsset(args); break;
       case 'autoConnect': update({ autoConnect: args.enabled === true }); data = state; break;
+      case 'refreshState':
+        {const client=socket?.waClient as WasmWhatsAppClient|undefined;if(client){const phase=client.reachability();log('Aba retomada; estado atual do transporte consultado.',{phase},'debug');}}
+        update({});data=state;break;
       default: throw new Error('Operação WhatsApp desconhecida.');
     }
     scope.postMessage({ type: 'result', id: request.id, ok: true, data });

@@ -51,7 +51,10 @@ Para usar a aplicação no mesmo celular em que está o WhatsApp:
 2. Toque em **Gerar código**. O código tem **oito caracteres**, podendo conter letras.
 3. No WhatsApp, abra **Aparelhos conectados → Conectar um aparelho** e escolha a
    opção de conectar pelo número de telefone. Digite o código mostrado no site.
-4. Volte à aba do criador depois de confirmar. Se o código expirar, gere outro.
+4. Volte **imediatamente à aba do criador** depois de informar o código, mesmo
+   se o WhatsApp ainda mostrar “Conectando”. Alguns celulares pausam o navegador
+   enquanto outro aplicativo está aberto. Mantenha o site visível até finalizar.
+   Se a confirmação falhar ou expirar, o site informa isso e pede outro código.
 
 Esse é o fluxo de vinculação descrito na
 [Central de Ajuda do WhatsApp](https://faq.whatsapp.com/1324084875126592/).

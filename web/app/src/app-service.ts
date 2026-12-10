@@ -44,7 +44,7 @@ export class AppServices{
       await this.whatsapp.ready;
       await this.whatsapp.setAutoConnect(settings.autoConnect);
       if(settings.autoConnect&&this.whatsapp.statusSnapshot().hasSession)void this.whatsapp.connect({restoreAfterNavigation:true}).catch(()=>{});
-      operationLog.add('system','Editor original iniciado no navegador. Processamento e biblioteca locais.');
+      operationLog.add('system','Editor original iniciado no navegador. Processamento e biblioteca locais.',{version:'0.3.1',whatsapp:'0.4.3',bridge:'0.28.2'});
     }).catch(error=>{operationLog.add('system',errorText(error),undefined,'error');throw error;});
     // A falha de conexão não pode impedir o editor de renderizar.
     void this.ready.catch(()=>{});
@@ -57,7 +57,7 @@ export class AppServices{
     }else if(!connection.qr){this.qrText='';this.qrImage='';this.qrJob=undefined;}
     if(this.qrJob)await this.qrJob;
     return {...connection,qr:this.qrImage||undefined,autoConnect:this.settings.autoConnect,
-      version:'0.3.0-web',libraryDir:'IndexedDB deste navegador',
+      version:'0.3.1-web',libraryDir:'IndexedDB deste navegador',
       tools:{checked:true,problems:this.toolError?[this.toolError]:[]},
       stickerDefaults:{packName:this.settings.packName,publisher:this.settings.publisher}};
   }

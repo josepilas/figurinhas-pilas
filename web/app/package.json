@@ -1,6 +1,6 @@
 {
   "name": "figurinhas-pilas-web",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "author": "José Pilas",
@@ -16,8 +16,8 @@
   "dependencies": {
     "@ffmpeg/core": "0.12.10",
     "@ffmpeg/ffmpeg": "0.12.15",
-    "@oxidezap/baileyrs": "0.4.1",
-    "@oxidezap/whatsapp-rust-bridge": "0.28.0",
+    "@oxidezap/baileyrs": "0.4.3",
+    "@oxidezap/whatsapp-rust-bridge": "0.28.2",
     "qrcode": "1.5.4"
   },
   "devDependencies": {

@@ -43,7 +43,8 @@ Fontes primárias consultadas em 10 de dezembro de 2026:
 - [Fluxo pinado no whatsapp-rust](https://github.com/oxidezap/whatsapp-rust/blob/d1e0791fa3722f9d1664cefc4b0d51beef104aa0/src/pair_code.rs),
   com pedido IQ, chaves efêmeras/PBKDF2 e verificação da confirmação.
 
-O pacote efetivamente instalado (`baileyrs 0.4.1`, bridge `0.28.0`) contém a
+O editor usa `baileyrs 0.4.3` e bridge `0.28.2` (a PoC histórica permanece em
+0.4.1/0.28.0). O pacote efetivamente instalado contém a
 chamada JS para a exportação WASM `wasmwhatsappclient_requestPairingCode`, além
 dos tipos. `requestPairingCode(phone)` aguarda a preparação da conexão/QR e usa
 esse caminho real; não fabrica um código local. Não renova o pedido a cada QR.
@@ -53,7 +54,32 @@ Telefone e código só são usados na confirmação solicitada e no transporte d
 ao WhatsApp; não entram nos logs ou na URL do site. A janela de exibição de três
 minutos é um limite conservador da interface, não uma promessa sobre a validade
 determinada pelo servidor. Depois do vencimento, uma nova tentativa pode exigir
-cancelar e reconectar para renovar o pedido.
+cancelar e reconectar para renovar o pedido. O prazo começa antes da solicitação,
+incluindo PBKDF2 e a espera pelo servidor; não ganha mais três minutos ao retornar.
+
+### Correções de retomada e observabilidade em 0.3.1
+
+O relato do primeiro teste em celular foi de código aceito, mas conexão sem
+concluir. A investigação encontrou falhas concretas na interface de estados:
+
+- `pairing_code_refresh` chega ao SDK compatível como `noop` e apenas um trace
+  específico. Agora esse aviso invalida o código e orienta uma nova solicitação
+  manual; não promete que um novo código aparecerá sozinho.
+- Falhas de pareamento e retentativas `connecting` deixavam o estado anterior
+  visível. Agora são tratadas, com mensagens fixas e campos numéricos permitidos;
+  objetos de protocolo, erros brutos e códigos nunca são copiados para o log.
+- O campo `qr` pode conter QR completo ou código de oito caracteres. O Worker
+  distingue os dois e conserva o código para digitação em vez de gerar um QR dele.
+- A confirmação de `creds.update.registered` tem sua própria fase, anterior à
+  conexão/sincronização concluir; não marca sucesso apenas por gerar o código.
+- A página não termina o Worker nem força reload em `pagehide`/retorno do cache.
+  Ao ficar visível, consulta o estado do cliente sem criar outro socket ou
+  interromper a reconexão já supervisionada pelo Rust.
+
+Quatro testes adicionais exercitam o dispatcher real do SDK para esses eventos.
+A atualização de dependências inclui patches recentes do protocolo/ADV, mas não
+é apresentada como causa comprovada deste travamento. A confirmação final no
+aparelho continua necessária; gerar código não basta.
 
 ## Evidências e limites
 

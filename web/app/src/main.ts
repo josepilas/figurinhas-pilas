@@ -26,6 +26,7 @@ $('connOffline').before(modeBar);
 const pairing=document.createElement('form');pairing.className='pairing-form';pairing.id='pairingForm';
 pairing.innerHTML='<label class="field" for="pairingPhone"><span>Seu número com DDI</span><input id="pairingPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="55 11 99999-9999" maxlength="24" required></label><button class="btn primary wide" id="requestPairingCode" type="submit">Gerar código</button><div id="pairingResult" class="hidden"><p class="hint">No WhatsApp, abra <strong>Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone</strong>. Digite este código:</p><output id="pairingCodeValue" class="pairing-code" aria-live="polite"></output><button id="copyPairingCode" class="text-btn" type="button">Copiar código</button><p class="hint">O código pode ter letras e números. Se expirar, gere outro. Volte a esta aba após confirmar no WhatsApp.</p></div><p class="inline-error hidden" id="pairingError" role="alert"></p>';
 $('connError').before(pairing);
+const pairingStatus=document.createElement('p');pairingStatus.id='pairingStatus';pairingStatus.className='hint';pairingStatus.setAttribute('role','status');pairingStatus.setAttribute('aria-live','polite');$('requestPairingCode').after(pairingStatus);
 const clear=document.createElement('button');clear.type='button';clear.className='text-btn danger';clear.id='clearLocalSession';clear.textContent='Apagar sessão deste navegador';
 $('connError').after(clear);
 let mode=matchMedia('(max-width: 700px)').matches?'code':'qr',pairingBusy=false;
@@ -39,7 +40,9 @@ function refreshPairing(){
   }
   $('pairingCodeValue').textContent=status.pairingCode?status.pairingCode.replace(/(.{4})(?=.)/,'$1-'):'';
   $('pairingResult').classList.toggle('hidden',!status.pairingCode);
-  $<HTMLButtonElement>('requestPairingCode').disabled=pairingBusy;
+  pairingStatus.textContent=status.pairingMessage??'Após informar o código no WhatsApp, volte imediatamente a esta aba para finalizar. Alguns celulares pausam o navegador quando outro aplicativo fica aberto.';
+  $<HTMLButtonElement>('requestPairingCode').disabled=pairingBusy||status.pairingPhase==='confirming';
+  if(!status.qr){$<HTMLImageElement>('qrImage').hidden=true;$<HTMLImageElement>('qrImage').removeAttribute('src');}
 }
 modeBar.addEventListener('click',event=>{
   const button=(event.target as HTMLElement).closest<HTMLButtonElement>('button[data-link-mode]');
@@ -77,5 +80,8 @@ document.addEventListener('pilas:progress',event=>{
   if(!$('pairProgress').classList.contains('hidden'))$('pairProgressText').textContent=detail.message;
 });
 document.querySelector('.footnote')?.append(' Feito por José Pilas · MPL 2.0.');
-window.addEventListener('pagehide',()=>runtime.dispose());
-window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
+// Não encerrar o Worker nem recarregar a página quando o celular a congela/cacheia.
+// O navegador libera os Workers e URLs quando o documento é realmente descartado.
+const refreshAfterForeground=()=>{if(!document.hidden)void runtime.whatsapp.refreshConnectionState().catch(()=>{});};
+document.addEventListener('visibilitychange',refreshAfterForeground);
+window.addEventListener('pageshow',refreshAfterForeground);

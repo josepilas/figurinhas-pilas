@@ -35,6 +35,14 @@ sessão do Brave, QR, número da conta ou credenciais do aplicativo desktop.
 
 ## Validação humana final ainda necessária
 
+No primeiro teste de código no celular, o usuário relatou que o código foi
+aceito, mas a vinculação ficou em “Conectando”. A versão **0.3.1** corrige o
+tratamento de renovação/recusa do SDK, conta a validade desde antes do pedido,
+separa QR de código alfanumérico, informa confirmação/sincronização e mantém o
+Worker ao retomar a aba. São correções de estado e ciclo de vida; ainda não
+comprovam que o novo pareamento tenha concluído no aparelho. Nenhum número ou
+código do usuário foi gravado nos arquivos do projeto.
+
 - Parear pelo código com um número real e confirmar no WhatsApp oficial.
 - Conferir a aplicação integrada no celular físico, inclusive alternar para o
   WhatsApp e voltar à aba; viewport emulado não prova suspensão/retomada do sistema.

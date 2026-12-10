@@ -5,6 +5,8 @@ export type WhatsAppStatus = {
   qr?: string;
   pairingCode?: string;
   pairingExpiresAt?: number;
+  pairingPhase?: 'preparing' | 'waiting' | 'confirming' | 'failed' | 'expired';
+  pairingMessage?: string;
   me?: { phone: string; name?: string };
   error?: string;
   hasSession: boolean;
