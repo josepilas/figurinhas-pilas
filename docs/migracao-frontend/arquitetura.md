@@ -1,6 +1,6 @@
-# Arquitetura frontend: proposta condicionada à prova de conceito
+# Arquitetura frontend
 
-Esta separação é o destino técnico da migração do **Figurinhas do Pilas**, de JOSÉ PILAS. Não é uma declaração de que o WhatsApp já funciona integralmente no Pages. O teste independente de autenticação, grupos e envio sonoro precisa comprovar essa parte antes de acoplar o editor.
+Esta separação orientou a migração do **Figurinhas do Pilas**, de JOSÉ PILAS. Em 10 de dezembro de 2026, as implementações estão em `web/app/src/`, com a interface original reutilizada pelo build. O usuário confirmou autenticação, texto e figurinha sonora na PoC HTTPS antes da integração. O [estado verificável](status.md) distingue esses testes da validação humana final do editor e do novo pareamento por código.
 
 ## Responsabilidades e limites
 
@@ -34,7 +34,7 @@ Os contratos devem permitir testar cada componente com adaptadores simulados. Na
 
 ## Contratos mínimos
 
-As assinaturas abaixo são uma proposta de fronteira, não uma API já integrada:
+As assinaturas abaixo registram o mapa de fronteiras da auditoria. As APIs concretas de `BrowserMediaService`, `BrowserLibrary` e `BrowserWhatsAppGateway` estão em seus módulos TypeScript, com os mesmos limites de responsabilidade:
 
 ```ts
 type OperationEvent = {

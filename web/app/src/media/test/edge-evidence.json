@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-10",
+  "environment": "Microsoft Edge real; Vite estático sem COOP/COEP; crossOriginIsolated=false",
+  "inputs": "Somente fixtures sintéticas públicas; nenhum dado WhatsApp ou mídia pessoal",
+  "core": "@ffmpeg/core 0.12.10 single-thread; @ffmpeg/ffmpeg 0.12.15",
+  "initialization": {"passed":true,"seconds":1.6355},
+  "inspection": {"passed":true,"width":160,"height":90,"fps":12,"durationSeconds":0.6,"hasAudio":true},
+  "nativePreview": {"passed":true,"originalBytesPreserved":true,"seconds":0.0239},
+  "automaticTopProfile": {"passed":true,"quality":100,"fps":12,"frames":7,"bytes":211782,"audioBytes":5659,"seconds":1.4221},
+  "manualLossless": {"passed":true,"contentSize":128,"canvasSize":512,"frames":7,"bytes":100014,"seconds":0.8285},
+  "pair": {"passed":true,"webpByteIdentical":true,"oggByteIdentical":true,"webpBytes":325280,"oggBytes":23152,"seconds":0.5631},
+  "tightBudget": {"passed":true,"budget":100000,"bytes":94626,"quality":90,"fps":12,"detail":256,"fullAttempts":3,"samples":24,"seconds":15.6112,"structure":0.98594,"color":0.9532055,"saturationRetention":0.9672105},
+  "colorCriterion": {"preservedAccepted":true,"preservedStructure":0.97469,"preservedColor":0.9676335,"desaturatedAccepted":false,"desaturatedColor":0.4474165,"desaturatedSaturation":0},
+  "cancellation": {"passed":true,"workersBefore":2,"workersAfter":0,"errorName":"AbortError","nextInspectionPassed":true,"workersAfterRecovery":2},
+  "nativeEquivalenceTests": {"passed":3,"cases":"WebP/Opus parsers, seven exact timeline cut/loop results, Unicode EXIF"}
+}

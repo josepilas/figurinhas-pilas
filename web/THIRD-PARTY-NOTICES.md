@@ -1,8 +1,8 @@
-# Componentes da validação web
+# Componentes do aplicativo web
 
 O **Figurinhas do Pilas** é de **JOSÉ PILAS**. Seu código próprio continua sob MPL 2.0; os créditos anteriores estão em `NOTICE` e `LICENSES/upstream-MIT.txt`.
 
-As provas de conceito distribuem componentes externos sem modificar seus binários:
+A aplicação e as provas de conceito distribuem componentes externos sem modificar seus binários:
 
 | Componente | Versão | Licença declarada | Código-fonte e construção |
 | --- | --- | --- | --- |

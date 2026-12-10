@@ -1,9 +1,21 @@
 # Criador de Figurinhas do Pilas
 
-Aplicativo local de JOSÉ PILAS para criar figurinhas animadas com som, escolher o
-trecho e o recorte, personalizar nome/autor e enviar manualmente ao WhatsApp.
+Aplicação frontend de JOSÉ PILAS para criar figurinhas animadas com som, escolher
+trecho e recorte, personalizar nome/autor e enviar diretamente ao WhatsApp.
+A versão principal é estática, em GitHub Pages, e funciona sem instalação.
+A interface original de `estudio/public/` é reutilizada; não recrie o editor.
 
 ## Desenvolvimento
+
+- `npm ci --prefix web/app`: prepara o ambiente do mantenedor.
+- `npm test --prefix web/app`: verifica equivalência, segurança e preservação da UI.
+- `npm run build --prefix web/app`: gera HTML, CSS, Workers e WASM estáticos.
+- `npm run preview --prefix web/app`: confere o artefato de produção localmente.
+- `web/app/src/media/`, `storage/` e `whatsapp/`: serviços browser separados.
+- Não introduza backend, bridge, Node runtime, API intermediária ou polyfills Node na aplicação web.
+- Preserve QR e código de oito caracteres; nunca registre códigos de pareamento.
+
+Referência da versão nativa anterior:
 
 - `npm start`: abre o criador no navegador.
 - `npm run check`: confere TypeScript e executa os testes; requer FFmpeg/ffprobe.

@@ -9,7 +9,7 @@ const output = join(root, 'web-dist');
 if (relative(root, resolve(output)) !== 'web-dist') throw new Error('Destino de build fora do diretório esperado.');
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
-await cp(join(root, 'web/index.html'), join(output, 'index.html'));
+await cp(join(root, 'web/app/dist'), output, { recursive: true });
 await cp(join(root, 'estudio/public/favicon.svg'), join(output, 'favicon.svg'));
 await writeFile(join(output, '.nojekyll'), '');
 await cp(join(root, 'web/THIRD-PARTY-NOTICES.md'), join(output, 'THIRD-PARTY-NOTICES.md'));

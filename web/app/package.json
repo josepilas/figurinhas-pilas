@@ -1,0 +1,29 @@
+{
+  "name": "figurinhas-pilas-web",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "author": "José Pilas",
+  "license": "MPL-2.0",
+  "scripts": {
+    "prepare:ui": "node scripts/prepare-ui.mjs",
+    "prepare:assets": "node scripts/prepare-assets.mjs",
+    "dev": "npm run prepare:ui && npm run prepare:assets && vite --host 127.0.0.1 --port 4185 --strictPort",
+    "build": "npm run prepare:ui && npm run prepare:assets && tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4185 --strictPort",
+    "test": "node --import tsx --test test/*.test.mjs src/whatsapp/test/*.test.mjs src/media/test/*.test.ts"
+  },
+  "dependencies": {
+    "@ffmpeg/core": "0.12.10",
+    "@ffmpeg/ffmpeg": "0.12.15",
+    "@oxidezap/baileyrs": "0.4.1",
+    "@oxidezap/whatsapp-rust-bridge": "0.28.0",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/qrcode": "1.5.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

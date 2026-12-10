@@ -1,0 +1,27 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Verificação de mídia browser — mantenedores</title><body>
+<h1>Verificação sintética do executor browser</h1>
+<label>Vídeo sintético<input id="video" type="file"></label><label>WebP sintético<input id="webp" type="file"></label><label>OGG sintético<input id="ogg" type="file"></label>
+<button id="run">Executar verificação</button><pre id="result"></pre><pre id="log"></pre>
+<script type="module">
+import {BrowserMediaService} from './index.ts';
+import {fitWebpTimeline} from './webp-timeline.ts';
+const lines=[];window.mediaQA={state:'ready'};
+const service=new BrowserMediaService({coreBase:new URL('/vendor/ffmpeg-core/',location.href).href,onEvent:event=>{lines.push(event);document.querySelector('#log').textContent=lines.slice(-30).map(item=>item.message).join('\n');}});
+window.mediaService=service;
+document.querySelector('#run').onclick=async()=>{
+window.mediaQA={state:'running'};
+const reports=[];
+async function test(name,work){const start=performance.now();const detail=await work();reports.push({name,detail,seconds:(performance.now()-start)/1000});document.querySelector('#result').textContent=JSON.stringify(reports,null,2);}
+try{
+const video=document.querySelector('#video').files[0],webp=document.querySelector('#webp').files[0],ogg=document.querySelector('#ogg').files[0];
+await test('initialize',()=>service.initialize());
+await test('inspect',async()=>{const info=await service.inspect(video);if(!info.hasAudio||!info.hasVideo||!info.fps)throw new Error('Metadados ausentes');return info;});
+await test('preview native',async()=>{const preview=await service.preview(video);if(preview.size!==video.size)throw new Error('Prévia compatível recodificada');return{bytes:preview.size,type:preview.type};});
+await test('automatic quality',async()=>{const asset=await service.convert(video,{start:0,end:.6,packName:'Teste',publisher:'José Pilas'});if(asset.width!==512||asset.height!==512||asset.frames<2||!asset.audio||asset.sticker.length>1e6)throw new Error('Resultado inválido');return{bytes:asset.sticker.length,audioBytes:asset.audio.length,frames:asset.frames,durationMs:asset.durationMs,compression:asset.compression};});
+await test('manual lossless',async()=>{const asset=await service.convert(video,{start:0,end:.6,advanced:{mode:'lossless',fps:12,outputWidth:128,outputHeight:128}});if(!asset.compression?.lossless||asset.width!==512)throw new Error('Sem perdas inválido');return{bytes:asset.sticker.length,frames:asset.frames,compression:asset.compression};});
+await test('pair byte preservation',async()=>{const asset=await service.importPair(webp,ogg,{priority:'sticker',preserveMetadata:true,allowCompression:false});const a=new Uint8Array(await webp.arrayBuffer()),b=new Uint8Array(await ogg.arrayBuffer());if(!asset.preservation?.bytePreserved||!asset.preservation.audioPreserved||!a.every((value,i)=>value===asset.sticker[i])||!b.every((value,i)=>value===asset.audio[i]))throw new Error('Par original alterado');return{bytes:asset.sticker.length,audioBytes:asset.audio.length,preservation:asset.preservation};});
+await test('timeline loop lossless',async()=>{const bytes=new Uint8Array(await webp.arrayBuffer()),result=fitWebpTimeline(bytes,4500);if(result.adjustment!=='animation-looped'||result.bytePreserved)throw new Error('Loop inválido');return{bytes:result.sticker.length,adjustment:result.adjustment};});
+window.mediaQA={state:'passed',reports,logEntries:lines.length};
+}catch(error){window.mediaQA={state:'failed',error:String(error),reports,logs:lines.slice(-15)};document.querySelector('#result').textContent=JSON.stringify(window.mediaQA,null,2);}
+};
+</script></body></html>

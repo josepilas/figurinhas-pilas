@@ -1,9 +1,12 @@
-name: Publicar provas de conceito web
+name: Publicar Figurinhas do Pilas
 on:
   push:
     branches: [main]
     paths:
       - 'web/**'
+      - 'estudio/public/**'
+      - 'estudio/lib/metadata.ts'
+      - 'estudio/lib/operation-log.ts'
       - 'scripts/build-pages.mjs'
       - '.github/workflows/pages.yml'
       - 'LICENSE'
@@ -36,6 +39,11 @@ jobs:
           npm run check --if-present --prefix web/poc-media
           npm test --if-present --prefix web/poc-media
           npm run build --prefix web/poc-media
+      - name: Construir editor frontend com a interface original
+        run: |
+          npm ci --prefix web/app
+          npm test --prefix web/app
+          npm run build --prefix web/app
       - name: Montar e auditar arquivos estáticos
         run: node scripts/build-pages.mjs
       - uses: actions/upload-pages-artifact@v4

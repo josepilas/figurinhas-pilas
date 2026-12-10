@@ -1,52 +1,78 @@
-# Estado verificável da migração frontend
+# Estado verificável da aplicação frontend
 
-Atualizado em **5 de dezembro de 2026**. Aplicativo de **JOSÉ PILAS**, com autoria e licenças preservadas.
+Atualizado em **10 de dezembro de 2026**. Projeto de **José Pilas**, MPL 2.0.
 
-**A migração completa ainda não foi concluída.** O código publicado neste estágio é a auditoria, a preparação de módulos neutros e duas provas de conceito independentes do editor. O usuário confirmou conexão no Brave e recebimento de uma mensagem de texto em **Você mesmo**. Essa é evidência humana de autenticação e envio de texto, não uma observação da automação. O gate completo de WhatsApp ainda depende de sessão após reload, destinos corretamente separados, mídia sonora e limpeza da sessão.
+O editor original foi integrado aos serviços do navegador em `web/app/`.
+O build entrega arquivos estáticos para a raiz do GitHub Pages, sem servidor
+Node, bridge, API própria, função serverless ou instalação para visitantes.
+As provas independentes permanecem disponíveis para diagnóstico.
 
-| Etapa ou operação | Evidência atual |
+## Evidências executadas
+
+| Área | Evidência |
 | --- | --- |
-| Auditoria e mapa de funcionalidades | Concluídos em `auditoria.md` e `arquitetura.md` |
-| Erros, opções, validação e filtros reutilizáveis | Módulos sem imports Node; reexports preservados; 66 testes nativos aprovados |
-| Build/publicação estática | GitHub Actions construiu e publicou o artefato de 38,8 MiB com WASM e Workers locais |
-| WASM WhatsApp no Pages | Inicializou em Worker real no Edge, com `crossOriginIsolated === false` |
-| WebSocket direto | Abriu conexão com o WhatsApp e chegou ao QR real sem alterar Origin/TLS |
-| Fonte de versão do cliente | Consulta legível por CORS à fonte oficial da Meta; corrigiu o código 405 do padrão antigo |
-| QR na URL HTTPS publicada | Gerado em `https://josepilas.github.io/figurinhas-pilas/poc-whatsapp/` |
-| Envelope 134/1/26/26 e sidecar | Dois testes sintéticos aprovados com o codec distribuído e WebCrypto; não equivalem a envio real |
-| Autenticação real no navegador | **Confirmada pelo usuário no Brave**; não observada pela automação |
-| Recuperação da sessão autenticada após reload | **Pendente de teste específico**; a conexão inicial não comprova persistência |
-| Grupos e conversas reais | Usuário relatou destinos recebidos; seletor corrigido com categorias e filtros por JID, sete testes e teste de interface sintético aprovados; aguarda conferência da lista real |
-| Envio de texto | **Usuário confirmou recebimento em Você mesmo no Brave**; ainda não comprova envio para um grupo |
-| Upload WebP/OGG e CORS autenticado do CDN | **Ainda sem evidência de teste autenticado**; envio de texto não exercita upload de mídia |
-| Figurinha sonora recebida e reproduzida | **Pendente de teste real**; não foi substituída por compartilhamento/exportação |
-| Desconectar preservando a sessão | **Pendente de teste específico** |
-| Apagar os dados locais da sessão | **Pendente de teste específico**; deve ser distinguido de revogar o aparelho no WhatsApp |
-| WebP animado, lossless e OGG/Opus no Pages | Gerados em FFmpeg.wasm single-thread real; sem servidor local |
-| Leitura de animação WebP | O core FFmpeg 5.1.4 não possui `webp_anim`; alternativas ImageDecoder e composição Canvas foram testadas |
-| Comparação sem perdas | 6.291.456 componentes RGBA comparados sem diferenças, com tempos dos quadros preservados |
-| SSIM/cor/saturação | Filtros executados com os quadros decodificados no navegador; Y 0,998237 e cor 0,98404 no teste sintético |
-| `ffprobe` | Produziu JSON estruturalmente válido no teste, mas retorna `-1` nesta combinação de core/glue; adaptação deve validar o resultado |
-| Editor completo e biblioteca IndexedDB | **Ainda não integrados**; aguardam o gate real de WhatsApp |
+| WhatsApp antes da integração | Usuário confirmou no Brave: conexão real, texto e figurinha sonora enviados e recebidos em Você mesmo na PoC HTTPS |
+| Novo gateway | Bundle estático em Edge inicializou WASM, conectou e gerou QR real sem COOP/COEP; desligou, limpou base vazia e recriou Worker |
+| Código de pareamento | Implementação real `requestPairingCode` do pacote/WASM pinado; validação de telefone, oito caracteres alfanuméricos e proteção de logs testadas |
+| Interface original | Teste compara todos os IDs do HTML e CSS/favicon byte a byte; timeline, recorte, avançado, biblioteca, modal e log reutilizados |
+| Editor integrado | Vídeo sintético importado, trecho arrastado na timeline, convertido para WebP/Opus, nome/autor conferidos e prévia com áudio aberta |
+| Arquivos prontos | WebP de 325.280 bytes e Opus de 23.152 bytes mantidos byte a byte; hashes originais conferidos após criação pelo editor |
+| Biblioteca após reload | Dois itens restaurados na interface após atualização real da página |
+| Armazenamento | IndexedDB real: transações atômicas, quota, aborto, gravação posterior, preferências, miniatura e URLs cacheadas testados |
+| Cancelamento | Worker de mídia encerra processamento e temporários; persistência aceita AbortSignal e aborta transação sem item parcial; commit concluído não vira falso erro |
+| Compressor | Port integral da busca nativa; teste real q100 → orçamento 100 KB resultou em 94.626 bytes, q90, detalhes 256 e 12 fps preservados |
+| Qualidade visual | SSIM/cores/saturação aprovam o cenário preservado e recusam a versão dessaturada |
+| Fluidez | 60 fps conserva 36/36 quadros; fonte fracionária conserva seus 17 quadros reais |
+| Sem perdas | Conversão lossless executada no WASM; comparação sintética de pixels e metadados já validada na PoC |
+| Celular | Layouts de 360 e 390 px verificados sem rolagem horizontal; formulário de código acessível; exportação também disponível no cartão da biblioteca |
+| Rede do editor | Importação, conversão e biblioteca sem requisições a `/api/*` ou backend; esses nomes são somente um dispatcher local transitório dos contratos antigos |
+| Testes do núcleo anterior | `npm run check`: 66 testes aprovados |
+| Testes web | Equivalência binária, envelope/sidecar, destinos/permissões, troca de conta, sanitização, exportação e preservação da UI aprovados |
 
-## Páginas publicadas
+Os testes de interface com conta simulada não são usados como evidência de envio.
+A confirmação real da PoC pertence ao relato do usuário; a automação não leu a
+sessão do Brave, QR, número da conta ou credenciais do aplicativo desktop.
 
-- [Entrada da validação](https://josepilas.github.io/figurinhas-pilas/)
-- [POC WhatsApp](https://josepilas.github.io/figurinhas-pilas/poc-whatsapp/)
-- [POC mídia](https://josepilas.github.io/figurinhas-pilas/poc-media/)
+## Validação humana final ainda necessária
 
-O teste automatizado anterior da URL HTTPS de WhatsApp confirmou WASM e QR real, sem requisições a localhost. O teste HTTPS de mídia confirmou WASM servido com `application/wasm`, ausência de COOP/COEP, ausência de SharedArrayBuffer e somente GETs para a própria origem. As credenciais do aplicativo desktop não foram copiadas para o navegador.
+- Parear pelo código com um número real e confirmar no WhatsApp oficial.
+- Conferir a aplicação integrada no celular físico, inclusive alternar para o
+  WhatsApp e voltar à aba; viewport emulado não prova suspensão/retomada do sistema.
+- Confirmar destinos reais e envio sonoro pelo editor publicado.
+- Atualizar a página com sessão autenticada e conferir recuperação; desconectar
+  conservando a sessão e, quando desejado, apagar só os dados locais da autenticação.
 
-## Confirmação humana posterior no Brave
+Esses pontos não são marcados como concluídos por um build ou por testes de tipos.
+O envio sonoro direto da PoC já passou; o pareamento por código e a homologação
+autenticada final precisam da ação humana legítima no aparelho principal.
 
-O usuário informou que conseguiu conectar e recebeu a mensagem de teste em **Você mesmo**. Também relatou que grupos e contatos foram exibidos misturados. Essas confirmações avançam os gates de autenticação e texto, mas não devem ser apresentadas como captura de rede, inspeção de sessão ou teste automatizado do Brave. Não houve confirmação equivalente de upload, figurinha sonora, reprodução no destinatário, reload ou desconectar/limpar.
+## Arquitetura entregue
 
-## Próximo passo necessário
+- `estudio/public/`: fonte única da interface original. O build muda caminhos,
+  textos de armazenamento e as duas fronteiras que antes faziam HTTP/XHR.
+- `web/app/src/media/`: algoritmos de mídia e executor FFmpeg.wasm ST, com
+  `Uint8Array`/`DataView`, leitura WORKERFS quando disponível e temporários limpos.
+- `web/app/src/storage/`: biblioteca/preferências IndexedDB, separadas da sessão.
+- `web/app/src/whatsapp/`: Worker, RPC, autenticação, grupos, contatos e envio.
+- `web/app/src/app-service.ts`: coordenação, validação, cancelamento e envio em
+  lote com identidade da conta capturada antes das operações assíncronas.
+- `web/app/src/logs.ts`: histórico sanitizado, incluindo códigos de pareamento.
 
-Conferir a separação entre grupos e contatos reais e a recuperação da sessão após reload. A página agora oferece uma amostra sintética pública de três segundos, WebP 512×512 e OGG/Opus mono, com prévia e carregamento sem envio automático. O indicador de sessão recuperada foi corrigido para não contar o reinício do pareamento inicial como reload. Ainda devem ser confirmados: seleção correta de um grupo, upload de cada mídia com os controles normais de CORS, envio do envelope sonoro, reprodução da animação e do áudio no destinatário, desconectar preservando a sessão e apagar seus dados locais. Os envios reais autorizados nesta prova usam **Você mesmo**. O recebimento de texto não substitui os testes de mídia. Falhas de CORS ou protocolo devem ser registradas e investigadas sem proxy, backend, alteração de Origin, `no-cors` ou relaxamento de TLS.
+O core FFmpeg 5.1.4 não possui demuxer WebP animado completo. Quadros ANMF são
+decodificados pelo navegador e compostos com Canvas, conservando tempos,
+blend/dispose. A análise usa os mesmos filtros e limiares nativos; diferenças
+de reamostragem podem produzir pontuações ligeiramente diferentes.
 
-## Interface a preservar
+IndexedDB é isolado por **origem**, não por pasta. Os demais projetos de
+`josepilas.github.io` compartilham a origem. O projeto informa esse risco e o uso
+de cliente não oficial; não exporta autenticação na biblioteca ou nos logs.
 
-O usuário reforçou que a aplicação final deve ter a mesma interface da versão de PC. A base é `estudio/public/index.html`, `style.css`, `app.js` e `favicon.svg`, preservando editor, seleção de trechos, recorte, controles avançados, biblioteca, prévias e log retrátil. A interface independente desta prova serve apenas à validação e não substitui o editor. A adaptação deverá trocar os contratos nativos de processamento, armazenamento e conexão por módulos do navegador e ajustar os caminhos de recursos para o GitHub Pages.
+## Publicação
 
-A sessão fica no navegador. IndexedDB é isolado por **origem**, não por caminho: outros projetos em `josepilas.github.io` compartilham essa origem. Não publicar QR, credenciais, chaves ou identificadores privados nos registros de evidência.
+- [Editor](https://josepilas.github.io/figurinhas-pilas/)
+- [PoC WhatsApp](https://josepilas.github.io/figurinhas-pilas/poc-whatsapp/)
+- [PoC mídia](https://josepilas.github.io/figurinhas-pilas/poc-media/)
+
+O workflow `pages.yml` instala dependências somente no CI, testa os módulos,
+constrói o editor, monta o artefato e publica os arquivos estáticos. A aplicação
+não exige esses comandos no computador ou celular de quem acessa.
