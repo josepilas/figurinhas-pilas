@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 import {AppServices} from './app-service';
+import {operationLog} from './logs';
+import {PairingScreenLock} from './pairing-screen';
 import './mobile.css';
 type Recipient={id:string;name:string;kind?:string;type?:string};
 function renderRecipientOptions(select:HTMLSelectElement,items:Recipient[]){
@@ -27,11 +29,30 @@ const pairing=document.createElement('form');pairing.className='pairing-form';pa
 pairing.innerHTML='<label class="field" for="pairingPhone"><span>Seu número com DDI</span><input id="pairingPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="55 11 99999-9999" maxlength="24" required></label><button class="btn primary wide" id="requestPairingCode" type="submit">Gerar código</button><div id="pairingResult" class="hidden"><p class="hint">No WhatsApp, abra <strong>Aparelhos conectados → Conectar um aparelho → Conectar com número de telefone</strong>. Digite este código:</p><output id="pairingCodeValue" class="pairing-code" aria-live="polite"></output><button id="copyPairingCode" class="text-btn" type="button">Copiar código</button><p class="hint">O código pode ter letras e números. Se expirar, gere outro. Volte a esta aba após confirmar no WhatsApp.</p></div><p class="inline-error hidden" id="pairingError" role="alert"></p>';
 $('connError').before(pairing);
 const pairingStatus=document.createElement('p');pairingStatus.id='pairingStatus';pairingStatus.className='hint';pairingStatus.setAttribute('role','status');pairingStatus.setAttribute('aria-live','polite');$('requestPairingCode').after(pairingStatus);
+const pairingHelp=document.createElement('details');pairingHelp.id='pairingHelp';pairingHelp.className='pairing-help';
+pairingHelp.innerHTML='<summary>No Android, ficou em “Conectando”?</summary><p>O Chrome pode ser pausado quando você abre o WhatsApp. Se acontecer, permita temporariamente a atividade do Chrome nas configurações de bateria do Android e desative a pausa por falta de uso, se essa opção existir no aparelho. Os nomes dos menus variam.</p><p>Depois de confirmar o código no WhatsApp, volte imediatamente a esta aba e mantenha-a aberta até conectar. Não é necessário apagar sua sessão para ajustar essas opções.</p><p>O site não consegue alterar essas configurações nem garantir execução em segundo plano. Após conectar, você pode restaurar suas preferências de bateria; ao voltar à página, confira o estado da conexão.</p>';
+pairingStatus.after(pairingHelp);
+const screenOption=document.createElement('div');screenOption.className='pairing-screen';
+screenOption.innerHTML='<label><input id="pairingKeepScreen" type="checkbox"> Manter tela acesa enquanto conecta</label><p id="pairingScreenStatus" class="hint" role="status" aria-live="polite">Opcional. Só funciona com esta aba visível; não impede o Android de pausar o Chrome ao abrir o WhatsApp.</p>';
+pairingHelp.after(screenOption);
+const screenEnabled=$<HTMLInputElement>('pairingKeepScreen');
+const screenLock=new PairingScreenLock(navigator.wakeLock?()=>navigator.wakeLock.request('screen'):undefined,state=>{
+  const messages={idle:'Opcional. Só funciona com esta aba visível; não impede o Android de pausar o Chrome ao abrir o WhatsApp.',requesting:'Solicitando tela acesa ao navegador…',held:'Tela acesa durante a conexão, enquanto esta aba estiver visível.',released:'O sistema liberou a tela. A conexão continua; confira as configurações de bateria se travar.',unavailable:'O navegador não permitiu manter a tela acesa. A conexão continua; mantenha esta aba aberta.'};
+  $('pairingScreenStatus').textContent=messages[state];
+  if(state==='held'||state==='released'||state==='unavailable')operationLog.add('connection',messages[state],{screenLock:state},state==='held'?'info':'warn');
+});
+function refreshScreenLock(){
+  const status=runtime.whatsapp.statusSnapshot();
+  const connecting=status.state==='connecting'&&status.pairingPhase!=='failed'&&status.pairingPhase!=='expired';
+  screenLock.update(screenEnabled.checked,connecting,!document.hidden);
+}
+screenEnabled.addEventListener('change',refreshScreenLock);
 const clear=document.createElement('button');clear.type='button';clear.className='text-btn danger';clear.id='clearLocalSession';clear.textContent='Apagar sessão deste navegador';
 $('connError').after(clear);
 let mode=matchMedia('(max-width: 700px)').matches?'code':'qr',pairingBusy=false;
 function refreshPairing(){
   const status=runtime.whatsapp.statusSnapshot(),connected=status.state==='connected';
+  refreshScreenLock();
   modeBar.classList.toggle('hidden',connected);
   document.body.classList.toggle('link-by-code',mode==='code'&&!connected);
   pairing.classList.toggle('hidden',connected||mode!=='code');
@@ -82,6 +103,22 @@ document.addEventListener('pilas:progress',event=>{
 document.querySelector('.footnote')?.append(' Feito por José Pilas · MPL 2.0.');
 // Não encerrar o Worker nem recarregar a página quando o celular a congela/cacheia.
 // O navegador libera os Workers e URLs quando o documento é realmente descartado.
-const refreshAfterForeground=()=>{if(!document.hidden)void runtime.whatsapp.refreshConnectionState().catch(()=>{});};
+let hiddenDuringPairingAt:number|undefined,refreshInFlight=false;
+const refreshAfterForeground=()=>{
+  refreshScreenLock();
+  if(document.hidden){
+    if(runtime.whatsapp.statusSnapshot().state==='connecting'&&hiddenDuringPairingAt===undefined){
+      hiddenDuringPairingAt=Date.now();pairingHelp.open=true;
+      operationLog.add('connection','Aba em segundo plano durante a conexão. O Android pode pausar o Chrome; volte após confirmar no WhatsApp.',{visibility:'hidden'},'warn');
+    }
+    return;
+  }
+  if(hiddenDuringPairingAt!==undefined){
+    operationLog.add('connection','Aba retomada após ficar em segundo plano. Consultando a conexão existente.',{hiddenMs:Math.max(0,Date.now()-hiddenDuringPairingAt)});
+    hiddenDuringPairingAt=undefined;
+  }
+  if(refreshInFlight)return;refreshInFlight=true;
+  void runtime.whatsapp.refreshConnectionState().catch(()=>{}).finally(()=>{refreshInFlight=false;});
+};
 document.addEventListener('visibilitychange',refreshAfterForeground);
 window.addEventListener('pageshow',refreshAfterForeground);

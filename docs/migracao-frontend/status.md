@@ -13,7 +13,7 @@ As provas independentes permanecem disponíveis para diagnóstico.
 | --- | --- |
 | WhatsApp antes da integração | Usuário confirmou no Brave: conexão real, texto e figurinha sonora enviados e recebidos em Você mesmo na PoC HTTPS |
 | Novo gateway | Bundle estático em Edge inicializou WASM, conectou e gerou QR real sem COOP/COEP; desligou, limpou base vazia e recriou Worker |
-| Código de pareamento | Implementação real `requestPairingCode` do pacote/WASM pinado; validação de telefone, oito caracteres alfanuméricos e proteção de logs testadas |
+| Código de pareamento | Usuário confirmou conexão no Android após desativar economia de bateria do Chrome e “Pause sem uso”; validação de telefone, oito caracteres alfanuméricos e proteção de logs também testadas |
 | Interface original | Teste compara todos os IDs do HTML e CSS/favicon byte a byte; timeline, recorte, avançado, biblioteca, modal e log reutilizados |
 | Editor integrado | Vídeo sintético importado, trecho arrastado na timeline, convertido para WebP/Opus, nome/autor conferidos e prévia com áudio aberta |
 | Arquivos prontos | WebP de 325.280 bytes e Opus de 23.152 bytes mantidos byte a byte; hashes originais conferidos após criação pelo editor |
@@ -28,6 +28,7 @@ As provas independentes permanecem disponíveis para diagnóstico.
 | Rede do editor | Importação, conversão e biblioteca sem requisições a `/api/*` ou backend; esses nomes são somente um dispatcher local transitório dos contratos antigos |
 | Testes do núcleo anterior | `npm run check`: 66 testes aprovados |
 | Testes web | Equivalência binária, envelope/sidecar, destinos/permissões, troca de conta, sanitização, exportação e preservação da UI aprovados |
+| Tela acesa opcional | Quatro testes cobrem opção desligada, conclusão/ocultação, aquisição atrasada, retomada, revogação e recusa sem repetição automática |
 
 Os testes de interface com conta simulada não são usados como evidência de envio.
 A confirmação real da PoC pertence ao relato do usuário; a automação não leu a
@@ -39,20 +40,42 @@ No primeiro teste de código no celular, o usuário relatou que o código foi
 aceito, mas a vinculação ficou em “Conectando”. A versão **0.3.1** corrige o
 tratamento de renovação/recusa do SDK, conta a validade desde antes do pedido,
 separa QR de código alfanumérico, informa confirmação/sincronização e mantém o
-Worker ao retomar a aba. São correções de estado e ciclo de vida; ainda não
-comprovam que o novo pareamento tenha concluído no aparelho. Nenhum número ou
-código do usuário foi gravado nos arquivos do projeto.
+Worker ao retomar a aba. Depois de repetir o teste, o usuário informou que a
+conexão concluiu no Android ao desativar economia de bateria do Chrome e
+“Pause sem uso”. Essa confirmação é um relato de uso no aparelho físico, não
+uma observação automatizada; não comprova por si só os demais critérios abaixo.
+Como os dois ajustes foram alterados juntos, o teste não isola qual foi decisivo.
+Nenhum número ou código do usuário foi gravado nos arquivos do projeto.
 
-- Parear pelo código com um número real e confirmar no WhatsApp oficial.
 - Conferir a aplicação integrada no celular físico, inclusive alternar para o
-  WhatsApp e voltar à aba; viewport emulado não prova suspensão/retomada do sistema.
+  WhatsApp e voltar à aba com a orientação de bateria; viewport emulado não prova
+  suspensão/retomada do sistema em outros aparelhos e navegadores.
 - Confirmar destinos reais e envio sonoro pelo editor publicado.
 - Atualizar a página com sessão autenticada e conferir recuperação; desconectar
   conservando a sessão e, quando desejado, apagar só os dados locais da autenticação.
 
 Esses pontos não são marcados como concluídos por um build ou por testes de tipos.
-O envio sonoro direto da PoC já passou; o pareamento por código e a homologação
-autenticada final precisam da ação humana legítima no aparelho principal.
+O envio sonoro direto da PoC e o pareamento por código no Android já receberam
+confirmação do usuário. A homologação autenticada final do editor continua
+dependendo das verificações restantes no aparelho principal.
+
+### Suspensão no celular
+
+A interface oferece ajuda retrátil para o caso “Conectando” e registra
+ocultação/retomada da aba sem dados de autenticação. A consulta de estado ao
+retornar não apaga a sessão nem abre uma conexão concorrente.
+
+Screen Wake Lock, quando escolhido e disponível, atua somente durante a conexão
+com a página visível. Pode ser recusado pelo navegador e é liberado ao ocultar
+a aba, concluir ou cancelar a conexão, ou expirar/recusar o código; não oferece
+execução em segundo plano nem altera ajustes do Android.
+Esses limites estão documentados nas fontes primárias sobre
+[ciclo de vida das páginas](https://developer.chrome.com/docs/web-platform/page-lifecycle-api)
+e [Screen Wake Lock](https://developer.chrome.com/docs/capabilities/web-apis/wake-lock).
+
+O diagnóstico `reachability: reconnecting` também ocorre na primeira conexão
+antes de autenticar, conforme a [implementação pinada do núcleo](https://github.com/oxidezap/whatsapp-rust/blob/f94f5012904cbf09b5df88d9ebb18cd7ae146c12/src/client/lifecycle.rs#L2859).
+Esse estado isolado não comprova queda e não provoca reinício do pareamento.
 
 ## Arquitetura entregue
 

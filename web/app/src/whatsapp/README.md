@@ -78,8 +78,26 @@ concluir. A investigação encontrou falhas concretas na interface de estados:
 
 Quatro testes adicionais exercitam o dispatcher real do SDK para esses eventos.
 A atualização de dependências inclui patches recentes do protocolo/ADV, mas não
-é apresentada como causa comprovada deste travamento. A confirmação final no
-aparelho continua necessária; gerar código não basta.
+é apresentada como causa comprovada deste travamento. Gerar código não basta
+para comprovar autenticação.
+
+### Suspensão do Chrome no Android
+
+Em teste posterior, o usuário confirmou a conexão por código no Android após
+desativar economia de bateria do Chrome e “Pause sem uso”. O resultado foi
+relatado pelo usuário no aparelho físico; não foi inferido dos tipos ou do build.
+
+A ajuda retrátil de conexão orienta a permitir temporariamente atividade do
+navegador/site quando houver suspensão e a voltar à aba após confirmar no
+WhatsApp, sem apagar a sessão como primeira tentativa. O site não consegue
+alterar esses ajustes do Android. Ocultação e retomada têm diagnóstico seguro;
+a retomada consulta o Worker existente, sem reiniciar o pareamento.
+
+A opção de manter a tela ligada usa Screen Wake Lock somente durante a conexão
+e enquanto a página está visível. É liberada ao ocultar a página ou terminar a
+conexão. O navegador pode recusá-la; ela não mantém o processo em segundo plano.
+Veja [Page Lifecycle](https://developer.chrome.com/docs/web-platform/page-lifecycle-api)
+e [Screen Wake Lock](https://developer.chrome.com/docs/capabilities/web-apis/wake-lock).
 
 ## Evidências e limites
 
@@ -95,9 +113,10 @@ aparelho continua necessária; gerar código não basta.
 - Cinco testes verificam formato do telefone/código, permissões PN/LID e de
   administrador, sanitização, troca de conta durante leitura de Blob, lock de
   outra aba e o envelope/sidecar byte a byte.
-- Ainda é necessária a confirmação humana de pareamento por código e do envio
-  final no editor integrado. A emulação de viewport móvel não prova autenticação
-  ou reprodução em um celular físico.
+- O usuário confirmou pareamento por código no Android com os ajustes de bateria
+  descritos acima. Envio final no editor integrado, restauração da sessão
+  autenticada após reload e reprodução no celular ainda exigem confirmação
+  própria; a emulação de viewport móvel não comprova esses resultados.
 
 O servidor Vite de desenvolvimento apresentou falha de carga de dependências
 ESM do Worker, anterior ao primeiro evento de inicialização. O mesmo código

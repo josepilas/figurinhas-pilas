@@ -61,6 +61,23 @@ Esse é o fluxo de vinculação descrito na
 Não é o código de verificação de SMS da conta. Número e código de pareamento
 não são registrados no log nem enviados a um servidor deste projeto.
 
+#### Ficou em “Conectando” no Android?
+
+Um teste real relatado pelo usuário concluiu a conexão após desativar a economia
+de bateria do Chrome e a opção de pausar sem uso. Se ocorrer com você, permita
+temporariamente a atividade do navegador/site nas configurações de bateria e
+suspensão do aparelho, gere um novo código se o anterior expirou e volte à aba
+assim que confirmar no WhatsApp. Os nomes dos ajustes variam entre aparelhos.
+Não é necessário apagar a sessão para fazer essa tentativa.
+
+A ajuda retrátil no painel de conexão explica esses passos. A opção de manter
+a tela ligada durante a conexão ajuda enquanto o site está visível; ela não
+mantém o Chrome executando em segundo plano. O site não pode alterar as
+configurações de bateria do Android. O navegador pode
+[suspender abas](https://developer.chrome.com/docs/web-platform/page-lifecycle-api)
+e libera o [Screen Wake Lock](https://developer.chrome.com/docs/capabilities/web-apis/wake-lock)
+ao trocar de aplicativo.
+
 ### Escolha o destino
 
 Selecione figurinhas na biblioteca, confira **Destino** e toque em **Enviar**.
