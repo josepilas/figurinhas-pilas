@@ -93,6 +93,11 @@ Os 22 testes web e os 66 testes do núcleo passaram. A análise compartilhada
 também reproduziu as métricas individuais e continuou recusando a amostra
 fortemente dessaturada em navegador real.
 
+Após o deploy, a mesma conversão foi executada na **versão 0.3.3 publicada no
+GitHub Pages**: 18,6 s, 71 entradas e os mesmos hashes de animação/áudio. O tempo
+varia entre execuções; esse terceiro ensaio confirma o carregamento e a execução
+do artefato público, sem substituir o teste de desempenho no Android.
+
 ### Suspensão no celular
 
 A interface oferece ajuda retrátil para o caso “Conectando” e registra

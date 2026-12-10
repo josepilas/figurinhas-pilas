@@ -89,5 +89,14 @@
     "nativeTests": 66,
     "visualMeasurementsSharedMatch": true,
     "desaturatedSampleRejected": true
+  },
+  "publishedVerification": {
+    "url": "https://josepilas.github.io/figurinhas-pilas/?v=0.3.3",
+    "sourceCommit": "82853194426abf67c36f795461c599d0b97d79cf",
+    "pagesRun": 48669347332,
+    "elapsedMs": 18624,
+    "journalEntries": 71,
+    "progressLogEntries": 0,
+    "encodedMediaMatchesBefore": true
   }
 }
