@@ -35,8 +35,17 @@ export function addOperationLog(category: OperationCategory, message: string, de
     if (typeof value === 'string') safe[key] = safeOperationText(value).slice(0, 1000);
     else if (typeof value === 'boolean' || typeof value === 'number' && Number.isFinite(value)) safe[key] = value;
   }
+  const safeMessage = safeOperationText(String(message));
+  const previous = history.at(-1);
+  const meaningfulKeys = (value: OperationDetails) => Object.keys(value).filter(key => key !== 'elapsedMs');
+  // O leitor incremental só acrescenta linhas. Suprimir antes de consumir um ID
+  // evita reenviar/alterar uma linha que o painel já recebeu. Compare somente
+  // valores sanitizados: segredos nunca viram chaves de um cache de deduplicação.
+  if (previous && previous.category === category && previous.level === level && previous.message === safeMessage
+    && meaningfulKeys(previous.details ?? {}).length === meaningfulKeys(safe).length
+    && meaningfulKeys(safe).every(key => previous.details?.[key] === safe[key])) return;
   const entry: OperationLogEntry = { id: ++cursor, at: new Date().toISOString(), category, level,
-    message: safeOperationText(String(message)), ...(Object.keys(safe).length ? { details: safe } : {}) };
+    message: safeMessage, ...(Object.keys(safe).length ? { details: safe } : {}) };
   history.push(entry);
   if (history.length > MAX_ENTRIES) history.splice(0, history.length - MAX_ENTRIES);
 }

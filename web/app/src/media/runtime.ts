@@ -3,14 +3,19 @@
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { ConversionError, ToolError } from './errors';
 export { ConversionError, ToolError } from './errors';
-export type MediaEvent = { category: 'conversion' | 'import' | 'upload' | 'system'; level: 'debug' | 'info' | 'warn' | 'error'; message: string; details?: Record<string, unknown>; progress?: number };
+export type MediaEvent = { category: 'conversion' | 'import' | 'upload' | 'system'; level: 'debug' | 'info' | 'warn' | 'error'; message: string; details?: Record<string, unknown>; progress?: number; journal?: boolean };
 export type MediaInfo = { hasVideo: boolean; hasAudio: boolean; durationSec?: number; width?: number; height?: number; fps?: number; videoCodec?: string; audioCodec?: string; pixelFormat?: string; rotation?: number; sampleAspectRatio?: string; formatName?: string };
 let core: FFmpeg;
 let boot: Promise<void> | undefined, queue: Promise<unknown> = Promise.resolve(), serial = 0;
 let event: (value: MediaEvent) => void = () => {}, activeLogs: string[] = [];
+let currentStep = 'Processando mídia no navegador.', lastProgress = -1, lastProgressAt = -Infinity;
+const commandDiagnostics = new Set<string>();
 const sizes = new Map<string, number>();
 export const join = (...parts: string[]): string => parts.join('/').replace(/\/+/g, '/');
-export function emit(value: MediaEvent): void { event(value); }
+export function emit(value: MediaEvent): void {
+  if (value.category === 'conversion' && value.level === 'info' && value.journal !== false) currentStep = value.message;
+  event(value);
+}
 function ordered<T>(work: () => Promise<T>): Promise<T> {
   const result = queue.then(work);
   queue = result.catch(() => {});
@@ -26,11 +31,21 @@ export async function initializeRuntime(coreBase: string, listener: (value: Medi
     core.on('log', ({message}) => {
       activeLogs.push(message);
       if (activeLogs.length > 2000) activeLogs.shift();
-      emit({category:'conversion',level:'debug',message:message.slice(0, 1600)});
+      // Banners, metadados e estatísticas de quadros pertencem ao diagnóstico
+      // interno do comando, não a uma nova linha do diário a cada callback.
+      if (!/\b(?:error|failed|invalid|corrupt(?:ed)?|unsupported|cannot|warning|deprecated)\b|could not|not supported|out of memory|non.?monoton/i.test(message)) return;
+      const diagnostic = message.replace(/\[([^\]]+?)\s*@\s*(?:0x)?[\da-f]+\]/gi, '[$1]').trim().slice(0, 1600);
+      if (commandDiagnostics.has(diagnostic)) return;
+      if (commandDiagnostics.size < 100) commandDiagnostics.add(diagnostic);
+      emit({category:'conversion',level:'warn',message:diagnostic});
     });
     core.on('progress', ({progress,time}) => {
       const measured=Number.isFinite(progress)?Math.max(0,Math.min(1,progress)):0;
-      emit({category:'conversion',level:'debug',message:'Progresso da etapa de mídia.',details:{progress:measured,timeMicroseconds:time},progress:measured});
+      const percent = Math.floor(measured * 100), now = performance.now();
+      if (percent === lastProgress || percent > 0 && percent < 100 && now - lastProgressAt < 250) return;
+      lastProgress = percent; lastProgressAt = now;
+      // A interface recebe progresso; o diário mantém apenas etapas/diagnósticos.
+      emit({category:'conversion',level:'debug',message:`${currentStep} ${percent}% da etapa.`,details:{progress:measured,timeMicroseconds:time},progress:measured,journal:false});
     });
     await core.load({coreURL:new URL('ffmpeg-core.js',base).href,wasmURL:new URL('ffmpeg-core.wasm',base).href});
     const encoders = await ffmpeg(['-encoders']);
@@ -43,6 +58,7 @@ export function terminateRuntime(): void { core?.terminate(); boot=undefined; si
 export async function ffmpeg(args: string[], timeout = 180000): Promise<{stdout:string;stderr:string}> {
   return ordered(async () => {
     activeLogs = [];
+    commandDiagnostics.clear(); lastProgress = -1; lastProgressAt = -Infinity;
     const code = await core.exec(['-hide_banner','-nostdin','-y','-threads','1','-filter_threads','1','-filter_complex_threads','1',...args],timeout);
     const output = activeLogs.join('\n');
     if (code !== 0) {

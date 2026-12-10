@@ -35,9 +35,10 @@ function staticFrame(frame: Chunk, profile?: Chunk): Uint8Array {
   return riff([chunk('VP8X', header), ...(profile ? [profile.bytes] : []), ...pictures.map(part => part.bytes)]);
 }
 export type BrowserWebpFrame = { rgba: Uint8Array; width: number; height: number; timestampMs: number; durationMs: number };
+export type BrowserWebpCanvasFrame = Omit<BrowserWebpFrame, 'rgba'> & { canvas: OffscreenCanvas };
 
-/** Emite um quadro por vez. O chamador pode descartar amostras sem reter o vídeo inteiro em RAM. */
-export async function* decodeWebpFrames(data: Uint8Array): AsyncGenerator<BrowserWebpFrame> {
+/** O canvas é reutilizado: consuma-o antes de pedir o próximo quadro. */
+export async function* decodeWebpCanvasFrames(data: Uint8Array): AsyncGenerator<BrowserWebpCanvasFrame> {
   if (decoder.decode(data.subarray(0, 4)) !== 'RIFF' || decoder.decode(data.subarray(8, 12)) !== 'WEBP') throw new Error('WebP inválido.');
   const parsed = chunks(data), header = parsed.find(part => part.type === 'VP8X'), animation = parsed.find(part => part.type === 'ANIM');
   if (!header || !animation) throw new Error('Esperada uma animação WebP estendida.');
@@ -61,8 +62,16 @@ export async function* decodeWebpFrames(data: Uint8Array): AsyncGenerator<Browse
       if (p[15] & 0x02) context.clearRect(x, y, w, h);
       context.drawImage(image, x, y);
     } finally { image.close(); }
-    yield { width, height, timestampMs, durationMs, rgba: new Uint8Array(context.getImageData(0, 0, width, height).data.buffer) };
+    yield { width, height, timestampMs, durationMs, canvas };
     timestampMs += durationMs;
     if (p[15] & 0x01) clear(x, y, w, h);
+  }
+}
+
+/** Mantém o contrato RGBA para validação e consumidores que precisam dos pixels. */
+export async function* decodeWebpFrames(data: Uint8Array): AsyncGenerator<BrowserWebpFrame> {
+  for await (const {canvas,...frame} of decodeWebpCanvasFrames(data)) {
+    const context=canvas.getContext('2d')!;
+    yield {...frame,rgba:new Uint8Array(context.getImageData(0,0,frame.width,frame.height).data.buffer)};
   }
 }

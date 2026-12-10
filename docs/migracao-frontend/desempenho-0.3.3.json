@@ -1,0 +1,93 @@
+{
+  "date": "2026-12-10",
+  "method": "Edge em Windows, mesmo perfil automatizado, vídeo sintético, conversão aquecida. Download, inicialização WASM e importação excluídos. Antes: produção HTTPS 0.3.2; depois: build de produção 0.3.3 servido estaticamente. Processamento sempre no navegador.",
+  "limitations": "Dois ensaios por versão no desktop, sem controle de toda a carga do sistema. Não representam uma promessa de tempo para Android ou outros arquivos. O histórico anterior atingiu o teto de 1000 entradas.",
+  "input": {
+    "name": "perf-synthetic.mp4",
+    "bytes": 257143,
+    "durationSec": 4,
+    "width": 320,
+    "height": 180,
+    "fps": 12,
+    "sha256": "0c4fcbcfe690b952984b2d7668f491ee792f6895a72c41c81457e04bb4c6f590"
+  },
+  "options": {
+    "start": 0,
+    "end": 4,
+    "fit": "cortar",
+    "packName": "Pilas QA",
+    "publisher": "José Pilas",
+    "advanced": {
+      "mode": "auto",
+      "maxStickerBytes": 300000
+    }
+  },
+  "additionalObservedElapsedMs": {
+    "before": [
+      57882
+    ],
+    "after": [
+      29618
+    ]
+  },
+  "before": {
+    "version": "0.3.2-web",
+    "elapsedMs": 60703,
+    "eventCount": 1189,
+    "journalEntries": 1000,
+    "progressLogEntries": 100,
+    "stickerBytes": 294634,
+    "audioBytes": 38572,
+    "frames": 48,
+    "durationMs": 3999,
+    "compression": {
+      "attempts": 4,
+      "quality": 61,
+      "fps": 12,
+      "detail": 384,
+      "samples": 22,
+      "visualQuality": {
+        "structure": 0.987761,
+        "color": 0.9612525000000001,
+        "saturationRetention": 0.9805740642114554,
+        "accepted": true
+      }
+    },
+    "webpAnimationSha256": "600b00d997aa377c48a14ace7e417ad8ededa5d96aaa914343a6fe7ea5445f07",
+    "opusPayloadSha256": "07e317085b6af3541a106da5ab019e59d9dd92517a10c3f64433388630cbe8d7"
+  },
+  "after": {
+    "version": "0.3.3-web",
+    "elapsedMs": 25049,
+    "eventCount": 130,
+    "journalEntries": 71,
+    "progressLogEntries": 0,
+    "stickerBytes": 294634,
+    "audioBytes": 38572,
+    "frames": 48,
+    "durationMs": 3999,
+    "compression": {
+      "attempts": 4,
+      "quality": 61,
+      "fps": 12,
+      "detail": 384,
+      "samples": 18,
+      "visualQuality": {
+        "structure": 0.987761,
+        "color": 0.9612525000000001,
+        "saturationRetention": 0.9805740642114554,
+        "accepted": true
+      }
+    },
+    "webpAnimationSha256": "600b00d997aa377c48a14ace7e417ad8ededa5d96aaa914343a6fe7ea5445f07",
+    "opusPayloadSha256": "07e317085b6af3541a106da5ab019e59d9dd92517a10c3f64433388630cbe8d7"
+  },
+  "encodedMediaUnchanged": true,
+  "hashScope": "WebP: blocos ANIM/ANMF e imagens, excluindo EXIF. OGG: payloads dos pacotes, excluindo serial/CRC do contêiner. IDs de pacote e serial Ogg variam entre conversões.",
+  "checks": {
+    "webTests": 22,
+    "nativeTests": 66,
+    "visualMeasurementsSharedMatch": true,
+    "desaturatedSampleRejected": true
+  }
+}

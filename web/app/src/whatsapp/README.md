@@ -86,6 +86,8 @@ para comprovar autenticação.
 Em teste posterior, o usuário confirmou a conexão por código no Android após
 desativar economia de bateria do Chrome e “Pause sem uso”. O resultado foi
 relatado pelo usuário no aparelho físico; não foi inferido dos tipos ou do build.
+O usuário confirmou também a recuperação da sessão autenticada ao atualizar a
+página no Android. A automação não leu as credenciais dessa sessão.
 
 A ajuda retrátil de conexão orienta a permitir temporariamente atividade do
 navegador/site quando houver suspensão e a voltar à aba após confirmar no
@@ -114,8 +116,8 @@ e [Screen Wake Lock](https://developer.chrome.com/docs/capabilities/web-apis/wak
   administrador, sanitização, troca de conta durante leitura de Blob, lock de
   outra aba e o envelope/sidecar byte a byte.
 - O usuário confirmou pareamento por código no Android com os ajustes de bateria
-  descritos acima. Envio final no editor integrado, restauração da sessão
-  autenticada após reload e reprodução no celular ainda exigem confirmação
+  descritos acima e recuperação da sessão autenticada após reload. O envio final
+  pelo editor integrado e a reprodução no celular ainda exigem confirmação
   própria; a emulação de viewport móvel não comprova esses resultados.
 
 O servidor Vite de desenvolvimento apresentou falha de carga de dependências

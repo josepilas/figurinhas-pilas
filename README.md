@@ -101,6 +101,12 @@ de detalhes ou fluidez, busca de qualidade/resolução/FPS, recuperação de tre
 difíceis e análise de estrutura, cores e saturação. Não se usa uma configuração
 fixa de baixa qualidade para todas as entradas.
 
+A análise visual reutiliza a decodificação dos quadros nas duas escalas de
+verificação e consulta as dimensões da referência uma vez por conversão. Isso
+evita trabalho repetido sem mudar os limites de cores, detalhes, qualidade ou
+FPS. O tempo depende do aparelho, do trecho e das tentativas necessárias para
+caber no tamanho escolhido.
+
 | Perfil sonoro do aplicativo | Resultado |
 | --- | --- |
 | Tela da figurinha | 512 × 512 px |
@@ -171,6 +177,11 @@ Abra **Log de atividades** para acompanhar importação, conversão, tentativas,
 tamanhos, qualidade/FPS, conexão e envios. O histórico local é limitado a 1.000
 entradas e continua registrando com o painel fechado. **Copiar** e **Limpar**
 facilitam o diagnóstico. QR, códigos de pareamento, chaves e credenciais são ocultados.
+
+Repetições consecutivas idênticas são omitidas. O percentual atualiza a etapa
+na interface, sem acrescentar uma linha ao histórico a cada atualização.
+Etapas, métricas das tentativas, avisos e erros continuam registrados; banners
+e metadados repetitivos do FFmpeg ficam fora do painel.
 
 ## Desenvolvimento e publicação
 

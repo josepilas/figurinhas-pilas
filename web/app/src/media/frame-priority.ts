@@ -3,7 +3,7 @@
 import {readFile,writeFile,stat,open,join} from './runtime';
 import { animatedWebpSupported, ConversionError, ffmpeg, ToolError } from "./runtime";
 import { addStickerMetadata, inspectWebp } from './webp.js';
-import { measureVisualQuality, type VisualQuality } from './visual-quality.js';
+import { createVisualQualityAnalyzer, type VisualQuality } from './visual-quality.js';
 import type { CompressionInfo, FitMode, StickerOptions } from './convert.js';
 import { advancedCanvasFilter, advancedFramingFilter } from './advanced.js';
 const SIZE = 512;
@@ -161,6 +161,7 @@ export async function encodeFramePriority(source: string, dir: string, fit: FitM
         });
     };
     let readerReady = false;
+    const analyzeVisual = createVisualQualityAnalyzer(sampleFile);
     const measurements = new Map<string, {
         visual: VisualQuality;
         fine: VisualQuality;
@@ -179,17 +180,7 @@ export async function encodeFramePriority(source: string, dir: string, fit: FitM
             readerReady = true;
         }
         const encoded = await sample(profile);
-        const measured = await timed('conferir cores e detalhes', async () => {
-            const coarse = await measureVisualQuality(sampleFile, encoded.path, profile.fps);
-            const fine = coarse.accepted ? await measureVisualQuality(sampleFile, encoded.path, profile.fps, 256) : coarse;
-            const visual = {
-                structure: Math.min(coarse.structure, fine.structure),
-                color: Math.min(coarse.color, fine.color),
-                saturationRetention: Math.min(coarse.saturationRetention, fine.saturationRetention),
-                accepted: coarse.accepted && fine.accepted,
-            };
-            return { visual, fine };
-        });
+        const measured = await timed('conferir cores e detalhes', () => analyzeVisual(encoded.path, profile.fps));
         measurements.set(key, measured);
         return measured;
     };
@@ -226,7 +217,9 @@ export async function encodeFramePriority(source: string, dir: string, fit: FitM
                 let slope = 0.005;
                 // Resolver a qualidade que cabe ANTES de comparar imagens. q0→q1 tem
                 // uma curva própria; q25/q100 só são úteis quando q1 já cabe.
-                const firstProfile = { fps, detail, quality: Math.min(maxQuality, floorQuality + 1) };
+                // q0→q1 tem um salto próprio. Nos demais pisos, reutilizar a
+                // amostra mínima e abrir o intervalo direto até a melhor qualidade.
+                const firstProfile = { fps, detail, quality: floorQuality === 0 ? Math.min(maxQuality, 1) : floorQuality };
                 const first = await sample(firstProfile);
                 if (first.bytes <= target()) {
                     profile = firstProfile;
@@ -235,7 +228,10 @@ export async function encodeFramePriority(source: string, dir: string, fit: FitM
                         profile: Profile;
                         sample: Sample;
                     } | undefined;
-                    for (const quality of [Math.min(maxQuality, Math.round(firstProfile.quality + (maxQuality - firstProfile.quality) / 3)), maxQuality]) {
+                    const probes = floorQuality === 0
+                        ? [Math.min(maxQuality, Math.round(firstProfile.quality + (maxQuality - firstProfile.quality) / 3)), maxQuality]
+                        : [maxQuality];
+                    for (const quality of probes) {
                         if (quality <= profile.quality)
                             continue;
                         const candidate = { fps, detail, quality };
@@ -335,7 +331,9 @@ export async function encodeFramePriority(source: string, dir: string, fit: FitM
                 // já coube. O alvo amostrado de 99% não limita o arquivo confirmado.
                 for (let polish = 0; polish < polishBudget && profile.quality < maxQuality &&
                     profile.quality + 1 < upperQuality && (profile.quality === 0 || sticker.length < maxBytes * 0.985); polish++) {
-                    const projected = profile.quality === 0 ? 1 : Math.floor(profile.quality +
+                    // Perto do teto, conferir o vizinho antes de extrapolar evita
+                    // duas codificações completas só para descobrir o mesmo limite.
+                    const projected = profile.quality === 0 || sticker.length >= maxBytes * 0.97 ? profile.quality + 1 : Math.floor(profile.quality +
                         Math.log(Math.max(1, maxBytes - metadataBytes) / Math.max(1, sticker.length - metadataBytes)) / localSlope);
                     const quality = Math.min(maxQuality, upperQuality - 1, Math.max(profile.quality + 1, projected));
                     const polishedProfile = { ...profile, quality };
